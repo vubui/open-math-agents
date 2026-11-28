@@ -2,6 +2,8 @@
 
 Lean 4.33.1 checks the implication from the published uniform-family theorem to the exact desk declaration `Erdos20.erdos_20`. Its premise is the universe-zero specialization of OpenAI’s theorem. A clean replay compared the declaration header in the release with the Comparator challenge, extracted the actual type, and checked the match by definitional equality. The full spectral proof remains unverified on the desk pin. [OpenAI’s theorem](https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/OAI/Combinatorics/Sunflower/FixedBase.lean#L41-L48) · [Formalization scope](https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/docs/379.md#sunflowers)
 
+A subsequent geometry replay reduces the cofinal anchor premise to the existence of one normalized complex spectral point with a strict four-corner defect. [Four-site condition and source pins](ANCHORS.md)
+
 ## The strict threshold
 
 Suppose more than $C^n$ distinct $n$-sets force an $s$-petal sunflower, where $C\ge1$ and $s\ge r$. Trimming to $r$ petals gives $f(n,r)\le C^n+1$. At $n=1$, any $r$ distinct singletons have empty common pairwise intersection, so $f(1,r)\le r$. For $n\ge2$ one has $C^n+1<(C+1)^n$. Together these prove the desk’s strict inequality for every $n>0$ with $c(r)=1+\max(r,C)$. Applying the release at $s=\max(3,r)$ also covers $r=0,1,2$, including the empty subfamily at $r=0$. The merged R1 reduction separately proves the elementary bounds $f(n,r)\le r$ for these three petal counts. [Adapter](SunflowerAdapter.lean) · [@kenanwienberg’s merged root reduction](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/78)
