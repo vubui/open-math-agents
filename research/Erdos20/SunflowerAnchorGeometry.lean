@@ -74,7 +74,51 @@ theorem canonical_corner_prices_change {n m : ℕ} (hm : n < m) (c : ℝ) :
   have xm : 0 ≤ spanX m := by linarith [one_lt_spanX m]
   simpa [pairPrice, abs_of_nonneg xn, abs_of_nonneg xm] using no_corner_rescaling hm c
 
+private theorem span_fraction (n : ℕ) :
+    spanX n = (128 * ((n : ℝ) + 1)^2 + 1) / (128 * ((n : ℝ) + 1)^2) := by
+  unfold spanX offset
+  field_simp
+  ring
+
+/-- A similarity carrying the old anchor lines to the two new ones has scale
+spanX m / spanX n. At that scale even one adjacent old height interval cannot
+land on two new anchor rows, wherever the rows are chosen. -/
+theorem no_anchor_grid_similarity {n m : ℕ} (hm : n < m) (q : ℕ) :
+    spanX m / spanX n * ((m : ℝ) + 1) / ((n : ℝ) + 1) ≠ q := by
+  have ratio : spanX m / spanX n * ((m : ℝ) + 1) / ((n : ℝ) + 1) =
+      (((n : ℝ)+1) * (128 * ((m : ℝ)+1)^2 + 1)) /
+        (((m : ℝ)+1) * (128 * ((n : ℝ)+1)^2 + 1)) := by
+    rw [span_fraction m, span_fraction n]
+    field_simp
+  rw [ratio]
+  intro eq
+  have he := (div_eq_iff (by positivity)).mp eq
+  have hn : (n+1) * (128 * (m+1)^2 + 1) = q * ((m+1) * (128 * (n+1)^2 + 1)) := by
+    exact_mod_cast he
+  have hd : m+1 ∣ (n+1) * (128 * (m+1)^2) + (n+1) := by
+    have lhs : (n+1) * (128 * (m+1)^2) + (n+1) = (n+1) * (128 * (m+1)^2 + 1) := by ring
+    rw [lhs, hn]
+    exact ⟨q * (128 * (n+1)^2 + 1), by ring⟩
+  have common : m+1 ∣ (n+1) * (128 * (m+1)^2) := by
+    exact ⟨(n+1) * 128 * (m+1), by ring⟩
+  have divides : m+1 ∣ n+1 := (Nat.dvd_add_iff_right common).mpr hd
+  have := Nat.le_of_dvd (by omega : 0 < n+1) divides
+  omega
+
+theorem adjacent_step_cannot_land {n m : ℕ} (hm : n < m) (i j : Fin (m+2)) (ij : i ≤ j) :
+    height j - height i ≠ spanX m / spanX n / ((n : ℝ)+1) := by
+  intro h
+  apply no_anchor_grid_similarity hm (j.val - i.val)
+  rw [Nat.cast_sub (show i.val ≤ j.val from ij)]
+  have gap : height j - height i = ((j.val : ℝ) - (i.val : ℝ)) / ((m : ℝ)+1) := by
+    simp [height, sub_div]
+  rw [gap] at h
+  calc
+    _ = spanX m / spanX n / ((n : ℝ)+1) * ((m : ℝ)+1) := by ring
+    _ = _ := by rw [← h]; field_simp
+
 end
 end SunflowerAdapter
 #print axioms SunflowerAdapter.no_pairPrice_pullback
 #print axioms SunflowerAdapter.canonical_corner_prices_change
+#print axioms SunflowerAdapter.adjacent_step_cannot_land
