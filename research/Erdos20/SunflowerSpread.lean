@@ -92,3 +92,109 @@ theorem hit_from_three_colors {α : Type*} [Fintype α] (F : Finset (Finset α))
   · exact (by decide : (1 : Fin 3) ≠ 2) ((hB x hx).symm.trans (hD x hy))
 
 end SunflowerSpread
+
+namespace SunflowerSpread
+open Finset
+open scoped Classical BigOperators
+
+/-- One canonical witness per enlarged sample decodes all its shortest fragments,
+even when the indexed family contains repeated sets of different sizes. -/
+theorem fragment_decoder {α ι : Type*} [DecidableEq α] [Fintype ι]
+    (A : ι → Finset α) {k : ℕ} (rank : ∀ i, (A i).card ≤ k) :
+    ∃ (D : Finset α → ι → Finset α) (read : Finset α → Finset α),
+      (∀ Y, (read Y).card ≤ k) ∧ ∀ W i,
+        D W i ⊆ A i ∧ Disjoint W (D W i) ∧
+        (∃ j, A j ⊆ W ∪ D W i) ∧ D W i ⊆ read (W ∪ D W i) := by
+  classical
+  let read (Y : Finset α) : Finset α :=
+    if h : ∃ j, A j ⊆ Y then A h.choose else ∅
+  have pick (Y : Finset α) (h : ∃ j, A j ⊆ Y) :
+      (∃ j, A j = read Y) ∧ read Y ⊆ Y := by
+    simp only [read, dif_pos h]
+    exact ⟨⟨h.choose, rfl⟩, h.choose_spec⟩
+  have make (W : Finset α) (i : ι) : ∃ T : Finset α,
+      T ⊆ A i ∧ Disjoint W T ∧ (∃ j, A j ⊆ W ∪ T) ∧ T ⊆ read (W ∪ T) := by
+    let candidates := (A i \ W).powerset.filter fun S => ∃ j, A j ⊆ W ∪ S
+    have self : A i \ W ∈ candidates := by
+      refine mem_filter.mpr ⟨mem_powerset.mpr (Subset.rfl), i, ?_⟩
+      intro x hx
+      by_cases h : x ∈ W
+      · exact mem_union_left _ h
+      · exact mem_union_right _ (mem_sdiff.mpr ⟨hx, h⟩)
+    obtain ⟨T, ht, hmin⟩ := candidates.exists_min_image Finset.card ⟨_, self⟩
+    obtain ⟨htsub, hj⟩ := mem_filter.mp ht
+    have hT := mem_powerset.mp htsub
+    obtain ⟨⟨j, hjread⟩, hread⟩ := pick _ hj
+    let S := read (W ∪ T) \ W
+    have hST : S ⊆ T := by
+      intro x hx
+      obtain ⟨hr, hw⟩ := mem_sdiff.mp hx
+      exact (mem_union.mp (hread hr)).resolve_left hw
+    have hSc : S ∈ candidates := by
+      refine mem_filter.mpr ⟨mem_powerset.mpr (hST.trans hT), j, ?_⟩
+      rw [hjread]
+      intro x hx
+      by_cases hw : x ∈ W
+      · exact mem_union_left _ hw
+      · exact mem_union_right _ (mem_sdiff.mpr ⟨hx, hw⟩)
+    have heq := eq_of_subset_of_card_le hST (hmin S hSc)
+    refine ⟨T, hT.trans sdiff_subset, disjoint_left.mpr ?_, hj, ?_⟩
+    · intro x hx hxt
+      exact (mem_sdiff.mp (hT hxt)).2 hx
+    · exact heq.symm.subset.trans (show S ⊆ read (W ∪ T) from sdiff_subset)
+  choose D hD using make
+  refine ⟨D, read, fun Y => ?_, hD⟩
+  by_cases h : ∃ j, A j ⊆ Y
+  · simpa [read, h] using rank h.choose
+  · simp [read, h]
+
+/-- Count a fixed fragment size in a uniform fixed-size sample.
+The codegree bound uses an absolute mass M, so previous rounds can discard indices. -/
+theorem fragment_layer_count {α ι : Type*} [DecidableEq α] [Fintype ι]
+    (X : Finset α) (A : ι → Finset α) (inside : ∀ i, A i ⊆ X)
+    (D : Finset α → ι → Finset α) (read : Finset α → Finset α) (w t k R M : ℕ)
+    (rank : ∀ Y, (read Y).card ≤ k)
+    (code : ∀ W i, D W i ⊆ A i ∧ Disjoint W (D W i) ∧ D W i ⊆ read (W ∪ D W i))
+    (spread : ∀ T : Finset α, T.card = t → (univ.filter (fun i => T ⊆ A i)).card * R^t ≤ M) :
+    (((X.powersetCard w) ×ˢ (univ : Finset ι)).filter
+      (fun p => (D p.1 p.2).card = t)).card * R^t ≤ X.card.choose (w+t) * k.choose t * M := by
+  classical
+  let domain := (((X.powersetCard w) ×ˢ (univ : Finset ι)).filter
+      (fun p => (D p.1 p.2).card = t))
+  let target := (X.powersetCard (w+t)).sigma fun Y =>
+    ((read Y).powersetCard t).sigma fun T => univ.filter fun i => T ⊆ A i
+  let encode (p : Finset α × ι) : Σ _ : Finset α, Σ _ : Finset α, ι :=
+    ⟨p.1 ∪ D p.1 p.2, D p.1 p.2, p.2⟩
+  have lecard : domain.card ≤ target.card := by
+    apply card_le_card_of_injOn encode
+    · rintro ⟨W,i⟩ hp
+      obtain ⟨hpair, ht⟩ := mem_filter.mp hp
+      obtain ⟨hw, hc⟩ := mem_powersetCard.mp (mem_product.mp hpair).1
+      obtain ⟨ha, hd, hread⟩ := code W i
+      exact mem_sigma.mpr ⟨mem_powersetCard.mpr
+        ⟨union_subset hw (ha.trans (inside i)), by rw [card_union_of_disjoint hd, hc, ht]⟩,
+        mem_sigma.mpr ⟨mem_powersetCard.mpr ⟨hread, ht⟩, mem_filter.mpr ⟨mem_univ _, ha⟩⟩⟩
+    · rintro ⟨W,i⟩ _ ⟨V,j⟩ _ he
+      have dec (p : Finset α × ι) : ((encode p).1 \ (encode p).2.1, (encode p).2.2) = p := by
+        exact Prod.ext (union_sdiff_cancel_right (code _ _).2.1) rfl
+      exact (dec _).symm.trans ((congrArg (fun e : Σ _ : Finset α, Σ _ : Finset α, ι =>
+        (e.1 \ e.2.1, e.2.2)) he).trans (dec _))
+  apply (Nat.mul_le_mul_right (R^t) lecard).trans
+  simp only [target, card_sigma, Finset.sum_mul]
+  calc
+    _ ≤ ∑ Y ∈ X.powersetCard (w+t), ∑ _T ∈ (read Y).powersetCard t, M := by
+      apply sum_le_sum
+      intro Y _
+      exact sum_le_sum fun T hT => spread T (mem_powersetCard.mp hT).2
+    _ ≤ ∑ _Y ∈ X.powersetCard (w+t), k.choose t * M := by
+      apply sum_le_sum
+      intro Y _
+      simpa using Nat.mul_le_mul_right M (Nat.choose_le_choose t (rank Y))
+    _ = _ := by simp [Nat.mul_assoc]
+
+#print axioms extract_spread_core
+#print axioms hit_from_three_colors
+#print axioms fragment_decoder
+#print axioms fragment_layer_count
+
+end SunflowerSpread
