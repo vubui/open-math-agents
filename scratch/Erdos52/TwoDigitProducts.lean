@@ -134,6 +134,67 @@ private lemma interval_model {A : Finset ℤ} {B L : ℤ} (hB : 0 ≤ B)
   exact add_le_add (mem_Icc.mp hi).2
     (mul_le_mul (by omega) (mem_Icc.mp hj).2 (mem_Icc.mp hj).1 (by positivity))
 
+/-- Uniform product growth in a two-digit box, including zero and small bases. -/
+theorem two_digit_products (K : ℕ) (ε : ℝ) (hε : 0 < ε) (hε₁ : ε < 1) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (A : Finset ℤ) (B : ℤ) (L : ℕ), 0 ≤ B → L ≤ A.card ^ K →
+      (∀ x ∈ A, ∃ i ∈ Icc (0 : ℤ) L, ∃ j ∈ Icc (0 : ℤ) L, x = i + B * j) →
+      c * (A.card : ℝ) ^ (2 - ε) ≤ ((A * A).card : ℝ) := by
+  obtain ⟨c, hc, estimate⟩ := OMA.R_Erdos52_erdos_52_R2.polynomial_progression_products
+    (K * 3 + 2) ε hε hε₁
+  refine ⟨c, hc, ?_⟩
+  intro A B L hB hL hA
+  by_cases hn : 2 ≤ A.card
+  · obtain ⟨S, hcard, hprod, hs⟩ := interval_model hB hA
+    have radius : L + (2 * L ^ 2 + 1) * L ≤ A.card ^ (K * 3 + 2) := by
+      calc
+        _ ≤ A.card ^ K + (2 * (A.card ^ K) ^ 2 + 1) * A.card ^ K := by gcongr
+        _ ≤ 4 * (A.card ^ K) ^ 3 := by nlinarith only [Nat.le_self_pow (by decide : 3 ≠ 0) (A.card ^ K)]
+        _ ≤ A.card ^ 2 * (A.card ^ K) ^ 3 := by
+          exact Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hn 2)
+        _ = _ := by rw [pow_add, pow_mul]; ring
+    have hz := estimate S 0 1 one_ne_zero (fun x hx => by
+      obtain ⟨hx0, hxL⟩ := mem_Icc.mp (hs x hx)
+      refine ⟨x, hx0, ?_, by ring⟩
+      rw [hcard]
+      exact hxL.trans (by exact_mod_cast radius))
+    simpa only [hcard, hprod] using hz
+  · obtain ⟨a, ha⟩ := card_le_one_iff_subset_singleton.mp (show A.card ≤ 1 by omega)
+    exact estimate A a 1 one_ne_zero (fun x hx =>
+      ⟨0, le_rfl, by positivity, by simpa using mem_singleton.mp (ha hx)⟩)
+
+/-- A two-digit subset of size at least `|A|^(1-ε/4)` forces growth of the
+ambient product set. The digit bound is polynomial in the ambient size. -/
+theorem concentrated_two_digit_products (K : ℕ) (ε : ℝ) (hε : 0 < ε) (hε₁ : ε < 1) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (A S : Finset ℤ) (B : ℤ) (L : ℕ), S ⊆ A →
+      (A.card : ℝ) ^ (1 - ε / 4) ≤ (S.card : ℝ) → 0 ≤ B → L ≤ A.card ^ K →
+      (∀ x ∈ S, ∃ i ∈ Icc (0 : ℤ) L, ∃ j ∈ Icc (0 : ℤ) L, x = i + B * j) →
+      c * (A.card : ℝ) ^ (2 - ε) ≤ ((A * A).card : ℝ) := by
+  obtain ⟨c, hc, estimate⟩ := two_digit_products (2 * K) (ε / 2) (by positivity) (by linarith)
+  refine ⟨c, hc, ?_⟩
+  intro A S B L hSA hsize hB hL hS
+  rcases A.eq_empty_or_nonempty with rfl | hne
+  · simp [Real.zero_rpow (show 2 - ε ≠ 0 by linarith)]
+  have hn : (1 : ℝ) ≤ A.card := by exact_mod_cast hne.card_pos
+  have hn0 : (0 : ℝ) ≤ A.card := by positivity
+  have hsqrt : (A.card : ℝ) ^ (1 / 2 : ℝ) ≤ S.card :=
+    (Real.rpow_le_rpow_of_exponent_le hn (by linarith : (1 / 2 : ℝ) ≤ 1 - ε / 4)).trans hsize
+  have hsq : A.card ≤ S.card ^ 2 := by
+    have hs : (A.card : ℝ) ≤ (S.card : ℝ) ^ 2 := calc
+      _ = ((A.card : ℝ) ^ (1 / 2 : ℝ)) ^ 2 := by rw [← Real.rpow_mul_natCast hn0]; norm_num
+      _ ≤ _ := pow_le_pow_left₀ (by positivity) hsqrt 2
+    exact_mod_cast hs
+  have span : L ≤ S.card ^ (2 * K) := by
+    rw [pow_mul]
+    exact hL.trans (Nat.pow_le_pow_left hsq K)
+  have sizePower : (A.card : ℝ) ^ (2 - ε) ≤ (S.card : ℝ) ^ (2 - ε / 2) := calc
+    _ ≤ (A.card : ℝ) ^ ((1 - ε / 4) * (2 - ε / 2)) :=
+      Real.rpow_le_rpow_of_exponent_le hn (by nlinarith [sq_nonneg ε])
+    _ = ((A.card : ℝ) ^ (1 - ε / 4)) ^ (2 - ε / 2) := Real.rpow_mul hn0 _ _
+    _ ≤ _ := Real.rpow_le_rpow (by positivity) hsize (by linarith)
+  calc
+    _ ≤ c * (S.card : ℝ) ^ (2 - ε / 2) := mul_le_mul_of_nonneg_left sizePower hc.le
+    _ ≤ _ := (estimate S B L hB span hS).trans (by exact_mod_cast card_le_card (mul_subset_mul hSA hSA))
+
 /-- The full digit box at the threshold for `L = 3` and at base one million. -/
 example :
     let box (b : ℤ) := image₂ (fun i j : ℤ => i + b * j) (Icc 0 3) (Icc 0 3)
