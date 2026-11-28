@@ -20,6 +20,8 @@ With $L$ rounds and $b=mL-1$, the union has density at most $1/m$. Each color in
 
 ## Relation to the fixed-base target
 
+The [fixed-petal audit](FIXED_BASE.md) records a separate Lean 4.33.1 check of the implication from OpenAI’s published finite-family theorem to the exact desk threshold, with the spectral hypothesis that remains to be ported.
+
 The merged R1 reduction extracts a rainbow family and encodes it as words. Its word-family hypothesis requires a base independent of both the alphabet and the word length. The proof here works directly on set families. The external tensor-based preprint reports the fixed-base theorem on a separate Lean development. [Merged R1 reduction](../../reductions/Erdos20.erdos_20.R1.lean) · [OpenAI preprint and formalization scope](https://github.com/openai/math/blob/main/preprints/An-exponential-bound-for-sunflowers-November-24-2026/README.md)
 
 For a concrete limit of the sampling test, take all transversals of $n$ disjoint blocks of $R$ points. The family is $R$-spread. A one-third sample contains a transversal exactly when it meets every block, with probability $(1-(2/3)^R)^n$. For fixed $R$ this tends to zero, even though the family contains $R$ pairwise disjoint transversals. [Bell, Chueluecha and Warnke, Lemma 4](https://arxiv.org/abs/2009.09327)
