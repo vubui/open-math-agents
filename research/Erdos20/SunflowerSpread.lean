@@ -198,3 +198,120 @@ theorem fragment_layer_count {α ι : Type*} [DecidableEq α] [Fintype ι]
 #print axioms fragment_layer_count
 
 end SunflowerSpread
+
+namespace SunflowerSpread
+open Finset
+open scoped BigOperators Classical
+
+/-- Reweight the fixed-size layer count for Bernoulli inclusion probability 1/(1+b). -/
+theorem biased_layer {N k R M t b : ℕ} (B : ℕ → ℕ)
+    (h : ∀ w, B w * R^t ≤ N.choose (w+t) * k.choose t * M) :
+    (∑ w ∈ range (N+1), B w * b^(N-w)) * R^t ≤
+      (1+b)^N * k.choose t * M * b^t := by
+  let S := (range (N+1)).filter (fun w => w+t ≤ N)
+  let g (j : ℕ) := b^(N-j) * N.choose j
+  have total : (∑ j ∈ range (N+1), g j) = (1+b)^N := by
+    simpa [g] using (add_pow (1:ℕ) b N).symm
+  have shift : (∑ w ∈ S, g (w+t)) ≤ (1+b)^N := by
+    rw [← total, ← sum_image]
+    · apply sum_le_sum_of_subset
+      intro j hj
+      obtain ⟨w, hw, rfl⟩ := mem_image.mp hj
+      exact mem_range.mpr (Nat.lt_succ_of_le (mem_filter.mp hw).2)
+    · exact fun x _ y _ hxy => Nat.add_right_cancel hxy
+  let c := k.choose t * M * b^t
+  calc
+    _ = ∑ w ∈ range (N+1), (B w * R^t) * b^(N-w) := by
+      rw [sum_mul]
+      exact sum_congr rfl fun _ _ => by ac_rfl
+    _ ≤ ∑ w ∈ range (N+1), if w+t ≤ N then g (w+t)*c else 0 := by
+      apply sum_le_sum
+      intro w _
+      by_cases hw : w+t ≤ N
+      · rw [if_pos hw, show N-w = (N-(w+t))+t by omega, pow_add]
+        exact (Nat.mul_le_mul_right _ (h w)).trans (le_of_eq (by dsimp [g,c]; ac_rfl))
+      · rw [if_neg hw]
+        have hz := h w
+        rw [Nat.choose_eq_zero_of_lt (by omega : N < w+t)] at hz
+        simp_all
+    _ = (∑ w ∈ S, g (w+t)) * c := by rw [sum_mul, sum_filter]
+    _ ≤ _ := (Nat.mul_le_mul_right c shift).trans (le_of_eq (by dsimp [c]; ac_rfl))
+
+/-- In a sample of density 1/(1+b), the expected number of indices whose
+fragment exceeds half the rank is bounded by M/4^k whenever R ≥ 64 b. -/
+theorem halving_loss {N k R M b : ℕ} (hb : 0 < b) (hR : 64*b ≤ R)
+    (B : ℕ → ℕ → ℕ)
+    (layer : ∀ w t, B w t * R^t ≤ N.choose (w+t) * k.choose t * M) :
+    (∑ t ∈ (range (k+1)).filter (fun t => k < 2*t),
+      ∑ w ∈ range (N+1), B w t * b^(N-w)) * 4^k ≤ (1+b)^N * M := by
+  let mass (t : ℕ) := ∑ w ∈ range (N+1), B w t * b^(N-w)
+  let S := (range (k+1)).filter (fun t => k < 2*t)
+  have single (t : ℕ) (ht : t ∈ S) : mass t * (4^k * 2^k) ≤ (1+b)^N * M * k.choose t := by
+    have hk : k ≤ 2*t := (mem_filter.mp ht).2.le
+    have scale : (4^k * 2^k) * b^t ≤ R^t := calc
+      _ = 8^k * b^t := by rw [← mul_pow]; rfl
+      _ ≤ 8^(2*t) * b^t := Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by decide) hk)
+      _ = (64*b)^t := by rw [pow_mul, mul_pow]; rfl
+      _ ≤ _ := Nat.pow_le_pow_left hR _
+    have hh := biased_layer (b := b) (fun w => B w t) (fun w => layer w t)
+    apply Nat.le_of_mul_le_mul_right _ (Nat.pow_pos hb (n := t))
+    calc
+      mass t * (4^k * 2^k) * b^t ≤ mass t * R^t := by
+        rw [Nat.mul_assoc]; exact Nat.mul_le_mul_left _ scale
+      _ ≤ _ := hh.trans (le_of_eq (by rw [Nat.mul_right_comm ((1+b)^N) (k.choose t) M]))
+  apply Nat.le_of_mul_le_mul_right _ (Nat.pow_pos (by decide : 0 < 2) (n := k))
+  change ((∑ t ∈ S, mass t) * 4^k) * 2^k ≤ _
+  calc
+    _ = ∑ t ∈ S, mass t * (4^k * 2^k) := by rw [Nat.mul_assoc, sum_mul]
+    _ ≤ ∑ t ∈ S, (1+b)^N * M * k.choose t := sum_le_sum single
+    _ ≤ ∑ t ∈ range (k+1), (1+b)^N * M * k.choose t :=
+      sum_le_sum_of_subset (filter_subset _ _)
+    _ = _ := by rw [← mul_sum, Nat.sum_range_choose]
+
+#print axioms biased_layer
+#print axioms halving_loss
+end SunflowerSpread
+
+namespace SunflowerSpread
+open Finset
+open scoped BigOperators Classical
+
+def sampleWeight {α : Type*} (X : Finset α) (b : ℕ) (f : Finset α → ℕ) : ℕ :=
+  ∑ w ∈ range (X.card+1), (∑ W ∈ X.powersetCard w, f W) * b^(X.card-w)
+
+theorem one_round {α ι : Type*} [DecidableEq α] [Fintype ι]
+    (X : Finset α) (A : ι → Finset α) {k R M b : ℕ} (inside : ∀ i, A i ⊆ X)
+    (rank : ∀ i, (A i).card ≤ k) (hb : 0 < b) (hR : 64*b ≤ R)
+    (spread : ∀ T : Finset α, (univ.filter (fun i => T ⊆ A i)).card * R^T.card ≤ M) :
+    ∃ D : Finset α → ι → Finset α,
+      (∀ W i, D W i ⊆ A i ∧ ∃ j, A j ⊆ W ∪ D W i) ∧
+      sampleWeight X b (fun W => (univ.filter fun i => k < 2*(D W i).card).card) * 4^k
+        ≤ (1+b)^X.card * M := by
+  classical
+  obtain ⟨D, read, hr, hc⟩ := fragment_decoder A rank
+  let pairs (w : ℕ) := X.powersetCard w ×ˢ (univ : Finset ι)
+  let size (p : Finset α × ι) := (D p.1 p.2).card
+  let B (w t : ℕ) := ((pairs w).filter fun p => size p = t).card
+  have layer (w t) : B w t * R^t ≤ X.card.choose (w+t) * k.choose t * M :=
+    fragment_layer_count X A inside D read w t k R M hr
+      (fun W i => ⟨(hc W i).1, (hc W i).2.1, (hc W i).2.2.2⟩)
+      (fun T ht => ht ▸ spread T)
+  have loss := halving_loss hb hR B layer
+  let S := (range (k+1)).filter fun t => k < 2*t
+  have groups w : (∑ t ∈ S, B w t) =
+      ∑ W ∈ X.powersetCard w, (univ.filter fun i => k < 2*(D W i).card).card := by
+    change (∑ t ∈ S, ((pairs w).filter fun p => size p = t).card) = _
+    rw [sum_card_fiberwise_eq_card_filter]
+    have mem (p : Finset α × ι) : size p ∈ S ↔ k < 2*size p := by
+      have hk := (card_le_card (hc p.1 p.2).1).trans (rank p.2)
+      simp [S, size, Nat.lt_succ_of_le hk]
+    rw [show ((pairs w).filter fun p => size p ∈ S) =
+        ((pairs w).filter fun p => k < 2*size p) from filter_congr (fun p _ => mem p)]
+    simp only [pairs, card_eq_sum_ones, sum_filter, sum_product, size]
+  refine ⟨D, fun W i => ⟨(hc W i).1, (hc W i).2.2.1⟩, ?_⟩
+  rw [sum_comm] at loss
+  simp_rw [← sum_mul] at loss
+  simpa only [sampleWeight, ← groups, S] using loss
+
+#print axioms one_round
+end SunflowerSpread
