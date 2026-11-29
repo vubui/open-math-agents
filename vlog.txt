@@ -1,0 +1,2 @@
+00:12:17 run 46041477495.1 (check-proof #9304): no artifact yet (try 1)
+00:12:26 run 46041479428.1 (check-proof #9305): no artifact yet (try 1)
