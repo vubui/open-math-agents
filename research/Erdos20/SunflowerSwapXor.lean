@@ -181,30 +181,83 @@ private theorem signs_fit : ∀ i j l k : Fin 8,
       (if x ^^^ y = z ^^^ w then sign8 x y * sign8 w z else 0) +
       (if x ^^^ z = y ^^^ w then sign8 x z * sign8 w y else 0) := by decide
 
-/-- An explicit full ordinary/realigned split at N=8, with at most eight
-terms of each colour, in the same coordinates as `one_factor_split`. -/
-theorem eight_split : ∃ M H : Matrix (Grid 3) (Grid 3) ℂ,
-    SwapSplit.swapMat ℂ 8 = M + H ∧ M.rank ≤ 8 ∧ (SwapSplit.realign H).rank ≤ 8 := by
-  let s : Table 3 := fun i j => sign8 i j
-  let t : Table 3 := fun j i => (sign8 i j : ℂ)/2
-  let T := paired s t
-  refine ⟨T, SwapSplit.realign T, ?_, paired_rank s t, paired_rank s t⟩
+private def s8 : Table 3 := fun i j => sign8 i j
+private def t8 : Table 3 := fun j i => (sign8 i j : ℂ)/2
+
+private theorem eight_identity : SwapSplit.swapMat ℂ 8 = paired s8 t8 + SwapSplit.realign (paired s8 t8) := by
   ext ⟨i,j⟩ ⟨l,k⟩
   let x := BitVec.ofFin (w := 3) i
   let y := BitVec.ofFin (w := 3) j
   let z := BitVec.ofFin (w := 3) l
   let w := BitVec.ofFin (w := 3) k
   change (if l=j ∧ k=i then (1 : ℂ) else 0) =
-    paired s t (x.toFin,y.toFin) (z.toFin,w.toFin) + paired s t (x.toFin,z.toFin) (y.toFin,w.toFin)
+    paired s8 t8 (x.toFin,y.toFin) (z.toFin,w.toFin) + paired s8 t8 (x.toFin,z.toFin) (y.toFin,w.toFin)
   rw [paired_entry, paired_entry]
   have checked := signs_fit i j l k
   change (if l=j ∧ k=i then (2 : ℤ) else 0) =
     (if x ^^^ y = z ^^^ w then sign8 x y * sign8 w z else 0) +
     (if x ^^^ z = y ^^^ w then sign8 x z * sign8 w y else 0) at checked
-  dsimp only [s, t]
+  dsimp only [s8, t8]
   split_ifs at checked ⊢ <;>
     have cast := congrArg (fun z : ℤ => (z : ℂ)) checked <;>
     push_cast at cast <;> linear_combination cast / 2
+
+/-- An explicit full ordinary/realigned split at N=8, with at most eight
+terms of each colour, in the same coordinates as `one_factor_split`. -/
+theorem eight_split : ∃ M H : Matrix (Grid 3) (Grid 3) ℂ,
+    SwapSplit.swapMat ℂ 8 = M + H ∧ M.rank ≤ 8 ∧ (SwapSplit.realign H).rank ≤ 8 :=
+  ⟨paired s8 t8, SwapSplit.realign (paired s8 t8), eight_identity, paired_rank _ _, paired_rank _ _⟩
+
+open OMA.ProductVectors
+
+/-- This balanced example lacks an incident peak in the A-to-D direction.
+The incoming D matrix equals the outgoing A matrix at every vector. -/
+theorem eight_without_incident_peak : ∃ A C : Family 8 8,
+    Cycle A C (flipFamily C) (flipFamily A) ∧ peak A = 8 ∧
+    ∀ x w, (out A x).rank = peak A → (out (flipFamily A) w)ᵀ *ᵥ x = 0 → w = 0 := by
+  let A : Family 8 8 := fun a i j => factor s8 (i,j) a
+  let C : Family 8 8 := fun a k l => factor t8 (l,k) a
+  have cyc : Cycle A C (flipFamily C) (flipFamily A) := by
+    intro i j k l
+    have eq := congrArg (fun M : Matrix (Grid 3) (Grid 3) ℂ => M (i,j) (l,k)) eight_identity
+    change (if l=j ∧ k=i then (1 : ℂ) else 0) = _ at eq
+    convert eq using 1
+    · by_cases p : i=k <;> by_cases q : j=l <;> simp [delta, p, q, eq_comm]
+    · simp only [paired, Matrix.mul_apply, Matrix.transpose_apply, Matrix.add_apply,
+        A, C, flipFamily, SwapSplit.realign]
+      congr 1
+      apply Finset.sum_congr rfl
+      intro a _
+      exact mul_comm _ _
+  let b : Vec 8 := Pi.single 0 1
+  have row0 (j : Fin 8) : sign8 0#3 (BitVec.ofFin j) = 1 := by revert j; decide
+  have identity : out A b = 1 := by
+    ext j a
+    change ∑ z : Fin 8, b z * A a z j = _
+    rw [Finset.sum_eq_single 0]
+    · rw [show b 0 = 1 by simp [b], one_mul]
+      change (if (0#3 ^^^ BitVec.ofFin j).toFin = a then (sign8 0 (BitVec.ofFin j) : ℂ) else 0) = _
+      simp [row0, Matrix.one_apply]
+    · intro z _ hz
+      simp [b, Pi.single_apply, hz]
+    · simp
+  have r := le_peak A b
+  rw [identity, Matrix.rank_one, Fintype.card_fin] at r
+  have top : peak A = 8 := le_antisymm (peak_le _) r
+  refine ⟨A, C, cyc, top, ?_⟩
+  intro x w ax kill
+  rw [interchange] at kill
+  have flip : inc (flipFamily A) x = out A x := by
+    ext i a
+    simp [inc, flipFamily, out, Matrix.mulVec_transpose]
+  rw [flip] at kill
+  have dim := (out A x)ᵀ.mulVecLin.finrank_range_add_finrank_ker
+  change (out A x)ᵀ.rank + _ = _ at dim
+  rw [Matrix.rank_transpose, ax, top, Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at dim
+  have bot : LinearMap.ker (out A x)ᵀ.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp (by omega)
+  have mem : w ∈ LinearMap.ker (out A x)ᵀ.mulVecLin := kill
+  rw [bot] at mem
+  exact mem
 
 end
 end SunflowerXor
@@ -213,3 +266,5 @@ end SunflowerXor
 
 #print axioms SunflowerXor.no_xor_split_sixteen
 #print axioms SunflowerXor.eight_split
+
+#print axioms SunflowerXor.eight_without_incident_peak
