@@ -101,3 +101,23 @@ public theorem TensorComparison.nonTree (h : TensorComparison.remaining) :
     check(here, Path("SunflowerFourSiteObstruction.lean"), (
         "SunflowerAdapter.fresh_anchor_from_tensor_failure", "SunflowerAdapter.desk_from_tensor_failure",
     ))
+
+    check_swap_cases(here, check)
+
+
+def check_swap_cases(here, check):
+    # These modules use the exact private helper definitions in @ellisjr's proof.
+    # Lean qualifies their axiom reports with the enclosing module's private name.
+    for module, names in {
+        "SunflowerSwapEquality": ("SunflowerSwap.cover_overlap", "SunflowerSwap.step_defect_one",
+                                  "SunflowerSwap.balanced_defects", "SunflowerSwap.defect_one_alternatives"),
+        "SunflowerSwapXor": ("SunflowerXor.balanced", "SunflowerXor.no_sixteen",
+                             "SunflowerXor.no_xor_split_sixteen", "SunflowerXor.eight_split",
+                             "SunflowerXor.eight_without_incident_peak"),
+        "SunflowerSwapSupport": ("SunflowerSwap.supported_sixteen",),
+    }.items():
+        check(here, Path(module + ".lean"), tuple(f"_private.{module}.0.{name}" for name in names))
+    check(here, Path("SunflowerMixedWord.lean"), (
+        "SunflowerMixed.word_entry", "SunflowerMixed.joint_rank", "SunflowerMixed.saturated_columns",
+        "SunflowerMixed.incompatible_slices",
+    ))

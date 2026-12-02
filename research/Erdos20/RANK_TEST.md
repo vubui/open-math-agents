@@ -41,3 +41,45 @@ lake env lean "$repo/research/Erdos20/SunflowerRankCompressions.lean"
 ```
 
 The reported axioms are `propext`, `Classical.choice`, and `Quot.sound`.
+## What the shared swap forces at one power
+
+Let $S_N=M+H$, $r=\operatorname{rank}M$, and $s=\operatorname{rank}\mathcal R(H)$. At $N=16$ the desk certificate leaves the pairs $(15,16),(16,15),(16,16)$ under the two separate caps. Green’s preprint gives $r+s\ge 32$ at this dimension. The desk theorem used in this replay gives $r+s\ge31$. The following calculations use its actual `Cycle`, `swapMat`, and `realign`. [Green’s preprint](https://doi.org/10.5281/zenodo.24522729) · [@ellisjr’s certificate, incorporating Arth Singh’s swap formalization](https://github.com/lefttosolve2/open-math-agents/blob/80bc383116af55ad9a51c4ae6ee043460a18adc0/proofs/Erdos20.erdos_20.R1.H2.R1.H1.R1.H1.R2.H2.lean)
+
+For every nonzero $w$, the cover excess equals the rank of the overlap matrix
+
+$$
+Q(w)=\operatorname{out}(D,w)^{\mathsf T}\operatorname{inc}(C,w),\qquad
+\operatorname{rank}Q(w)+N=\operatorname{rank}\operatorname{out}(D,w)+\operatorname{rank}\operatorname{inc}(C,w).
+$$
+
+The certificate’s kernel inclusion follows from an actual slice of the swap. Applying rank-nullity on the larger image gives the formula at every cost. Write $p_A,p_D$ for the outgoing peak ranks. For a maximizing $x$ and nonzero $w$ with $\operatorname{out}(D,w)^{\mathsf T}x=0$, the directional slack $r+1+p_D-p_A-N$ has three nonnegative contributions.
+
+1. $p_D-\operatorname{rank}\operatorname{out}(D,w)$.
+2. $\operatorname{rank}Q(w)$.
+3. $r+1-p_A-\operatorname{rank}\operatorname{inc}(C,w)$.
+
+At defect zero all three vanish. At defect one exactly one equals one. If an incident pair attains both outgoing peaks, the polynomial kernel continuation in @ellisjr’s proof of Green’s argument bounds $\operatorname{rank}Q(z)$ by the same slack for **every** $z$. In particular, one common-peak incidence with slack one makes every $2\times2$ minor of $Q(z)$ vanish. If every incident maximizing pair misses the next peak, each such pair at defect one loses exactly one there, has zero overlap, and attains equality in the Sylvester bound. [Checked identity and continuation](SunflowerSwapEquality.lean)
+
+If all four cyclic directions have an incident maximizing pair, their slacks sum to $2(r+s)+4-4N$. At cost 31 at least two directions are tight. At cost 32 either one direction is tight or all four have defect one. A direction without an incidence has full incoming rank at every outgoing peak. The directional inequalities allow all four peaks and both slice ranks to equal eight. This gives cyclic slacks $(0,1,0,1)$ for widths $(15,16)$ and $(1,1,1,1)$ for widths $(16,16)$. A common sixteen-symbol split realizing these numbers remains unknown here.
+
+## A full split on eight symbols and the sixteen-symbol obstruction
+
+Index rows and columns by bit strings. For a term in either colour, require that the XOR of its pair of site indices is its auxiliary label. Allow one term per label in each colour and arbitrary independent complex weights $u,v,p,q$, including zeros. With translation $a$ and $k=i\oplus a$, $l=j\oplus a$, the exact swap equation becomes
+
+$$
+u_{ij}v_{kl}+p_{kj}q_{il}=\mathbf{1}_{a=0}.
+$$
+
+On eight symbols take the sign matrix whose negative entries in each row have masks `00 aa 66 3c 96 f0 5a cc` in hexadecimal, with column zero at the low bit. If $F_{(i,j),b}=s_{ij}\mathbf 1_{i\oplus j=b}$ and $G_{(l,k),b}=\tfrac12 s_{kl}\mathbf 1_{l\oplus k=b}$, set $T=FG^{\mathsf T}$. Lean checks the full identity $S_8=T+\mathcal R(T)$ and both rank caps of eight. Green records the known dimension-eight upper bound. The masks above give an explicit witness in the desk coordinates. In its $A$-to-$D$ direction the incoming matrix equals the outgoing matrix. The latter reaches rank eight at a coordinate vector, so every vector attaining that peak has zero annihilator. This shows how the incidence hypothesis can fail in a genuine balanced split. [Checked construction](SunflowerSwapXor.lean) · [Green’s dimension-eight result](https://aixiv.online/abs/2611.02837)
+
+On sixteen symbols this construction fails for **every** choice of the four weight tables. Multiplying opposite-corner equations shows that $g_{ij}=u_{ij}v_{ij}-1/2$ sums to zero on every nontrivial XOR square. A signed combination of square sums on a translated three-bit subcube gives $8g_{ij}=0$. Thus $u_{ij}v_{ij}=p_{ij}q_{ij}=1/2$ throughout, which rules out zero factors. Now take the fifteen nonzero four-bit translations and set $i=a\mathbin{\&}12$, $j=a\mathbin{\&}10$. Each of the four corners forgets at least one bit of $a$. Toggling that bit pairs every even-parity visit with an odd-parity visit to the same entry. Multiplying the off-diagonal equations leaves an odd number of minus signs, forcing the two colour contributions at the origin to sum to zero. The swap requires their sum to be one. [Checked obstruction on the exact matrices](SunflowerSwapXor.lean)
+
+A second test restricts $H$ to entries whose row and column are the same unordered pair. The minor indexed by the 120 increasing pairs against their reversals is an identity minor of the swap. On this minor $H$ and $\mathcal R(H)$ agree, forcing $r+s\ge120$. Both support conditions are extra hypotheses. A pure matching block can produce the all-ones outer product with unrestricted complex local maps, which already has nonzero entries outside both prescribed supports. [Unordered-pair minor](SunflowerSwapSupport.lean) · [Local realization](SunflowerRankCompressions.lean)
+
+## A constraint on a mixed word at power three
+
+For a word with two matchings of one type and one of the other, order the sites by the cheaper cut. The two parallel labels combine into a bond of dimension $d=256$. Each crossing bond has $e=16$ labels. For arbitrary local matrices the left factors have the form $F_{uv}(i,j)=\sum_a A_i(a,u)B_j(a,v)$. The single matrix with entries $F_{uv}(i,j)$ and row and column indices $(i,u),(j,v)$ therefore has rank at most 256. The right factors satisfy the same constraint. When the cheap flattening has rank $e^2=256$, its column space has a basis of 256 matrices of rank at most 256. [Joint factorization and saturation](SunflowerMixedWord.lean)
+
+The prescribed slices $F_{uv}=\mathbf 1_{u=v}I_{256}$ meet every individual slice rank bound, yet their joint matrix is $I_{4096}$. They cannot come from the required shared bond, even on a 256-coordinate restriction of the physical sites. This tests prescribed factors. To exclude $C=16$ at power three one still has to rule out every choice of factors and their sum across the sixteen copies and eight words. [Checked incompatible slices](SunflowerMixedWord.lean)
+
+The four files in these sections are included in the [four-site replay](ANCHORS.md). Lean 4.33.1 reports `propext`, `Classical.choice`, and `Quot.sound` for the reported results.
