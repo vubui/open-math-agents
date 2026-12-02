@@ -14,8 +14,8 @@ release = "3344da59991ed94f9ba711217b29c1d760badfa6"
 port_blob = "292028e9cbf3218e8404bb7c5d60216930800a3b"
 desk_revision = "9097e2f90e66d2f6244209cb1c07f7120d17ec53"
 mathlib_revision = "0df444a360eaa60ab8c11dca51a86af692955474"
-if len(sys.argv) not in (3, 4):
-    raise SystemExit("usage: check_fixed_base.py OPENAI_MATH_CHECKOUT PR4572_SOURCE [GEOMETRY_SOURCES]")
+if len(sys.argv) not in (3, 4, 5):
+    raise SystemExit("usage: check_fixed_base.py OPENAI_MATH_CHECKOUT PR4572_SOURCE [GEOMETRY_SOURCES [MATCHING_SOURCES]]")
 authors = Path(sys.argv[1]).resolve()
 port = Path(sys.argv[2]).read_bytes()
 if hashlib.sha1(f"blob {len(port)}\0".encode() + port).hexdigest() != port_blob:
@@ -103,6 +103,6 @@ with tempfile.TemporaryDirectory(prefix="sunflower-adapter-") as tmp:
     check(build, Path("SunflowerConditionalPort.lean"), ("OAI.Combinatorics.Sunflower.fixedBase_words",))
     check(here, Path("SunflowerAnchorAdapter.lean"), ("SunflowerAdapter.desk_of_cofinal_anchors",))
 
-    if len(sys.argv) == 4:
+    if len(sys.argv) >= 4:
         from check_anchor_extension import replay
-        replay(here, build, check, released, Path(sys.argv[3]))
+        replay(here, build, check, released, Path(sys.argv[3]), Path(sys.argv[4]) if len(sys.argv) == 5 else None)

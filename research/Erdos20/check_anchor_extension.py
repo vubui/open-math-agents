@@ -14,13 +14,15 @@ blobs = {
 }
 
 
-def replay(here, build, check, released, sources):
-    ports = {}
-    for tag, expected in blobs.items():
-        raw = (sources / (tag + ".source")).read_bytes()
-        if hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest() != expected:
-            raise SystemExit(f"unexpected geometry proof blob for {tag}")
-        ports[tag] = raw.decode()
+def checked_source(path, blob):
+    raw = path.read_bytes()
+    if hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest() != blob:
+        raise SystemExit(f"unexpected proof blob in {path}")
+    return raw.decode()
+
+
+def replay(here, build, check, released, sources, matching=None):
+    ports = {tag: checked_source(sources / (tag + ".source"), blob) for tag, blob in blobs.items()}
 
     def generated(module, source, reports=()):
         relative = Path(module.replace(".", "/") + ".lean")
@@ -77,3 +79,25 @@ theorem Raw.group_const_restricts_one""" + constant + "\nend\nend OAI.LinearAlge
     }
     for module, names in reports.items():
         check(here, Path(f"SunflowerAnchor{module}.lean"), tuple("SunflowerAdapter." + n for n in names))
+
+    if matching is None:
+        return
+    reduction = checked_source(matching / "ellisjr-R2.source", "0559d54c05fc293c33a8c443d38e4b5a6c82d41c")
+    strict = checked_source(matching / "EllisStrict.source", "b395f5994de5f89187aa71a7099c0b95736f428c")
+    desk = "R_Erdos20_erdos_20_R1_H2_R1_H1_R1_H1_R2"
+    imports, source = reduction.split("\n", 1)
+    generated("OMAReductions." + desk, "module\npublic " + imports + "\n@[expose] public section\n" + source)
+    # Keep the port's helper names local and export its exact restriction predicate.
+    strict = strict.replace("import OMAReductions.", "public import OMAReductions.", 1)
+    strict = strict.replace("theorem OMA.solution :", "public theorem TensorComparison.strict :")
+    generated("MergedTensorComparison", "module\n" + strict + """
+public def TensorComparison.remaining : Prop :=
+  ∀ C : ℕ, 16 ≤ C → ∃ n : ℕ, 0 < n ∧ ¬ OMA.FourSiteRanks.Test 4 C n
+public theorem TensorComparison.nonTree (h : TensorComparison.remaining) :
+    OMA.R_Erdos20_erdos_20_R1_H2_R1_H1_R1.H1 :=
+  OMA.GreenSupport.four_point_of_signed_real_failure (OMA.GreenSupport.remaining_iff_signed_real.mp h)
+#print axioms TensorComparison.nonTree
+""", ("TensorComparison.nonTree",))
+    check(here, Path("SunflowerFourSiteObstruction.lean"), (
+        "SunflowerAdapter.fresh_anchor_from_tensor_failure", "SunflowerAdapter.desk_from_tensor_failure",
+    ))
