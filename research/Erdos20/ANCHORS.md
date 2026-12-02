@@ -22,19 +22,36 @@ With this tolerance each diagonal price exceeds $3/5$, while each side price is 
 
 ## How the geometry proofs enter
 
-OpenAI's release obtains a complex spectral plane from a non-tree metric, realizes its diagonal prices on finite placements, and identifies those prices with Euclidean mean widths by joint convexity and the flat-diagonal law. Normalization divides by the mean width of the full placement. Here @TheWaler and @JamesSlash's conversions identify the normalized tensor-class point used in the sunflower port with the coordinate functional used in the desk reductions. The resulting strict inequality is the exact non-tree hypothesis in the merged reduction. [OpenAI's planar input](https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/OAI/Combinatorics/Sunflower/PlanarInput.lean#L15-L44) · [@JamesSlash's reduction](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/6976)
+OpenAI's release obtains a complex spectral plane from a non-tree metric, realizes its diagonal prices on finite placements, and identifies those prices with Euclidean mean widths by joint convexity and the flat-diagonal law. Normalization divides by the mean width of the full placement. Here @TheWaler and @JamesSlash's conversions identify the normalized tensor-class point used in the sunflower port with the coordinate functional used in the desk reductions. The resulting strict inequality is the exact non-tree hypothesis in the merged reduction. [OpenAI's planar input](https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/OAI/Combinatorics/Sunflower/PlanarInput.lean#L15-L44) · [@JamesSlash's reduction](https://github.com/lefttosolve2/open-math-agents/pull/6976)
 
 | Geometric input from OpenAI's proof | Desk source, all ported by @JamesSlash | November 27 review status |
 | --- | --- | --- |
-| Split a wire at a prescribed length while preserving the old functional, and bound the distance of two synchronized splits | [#17358](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/17358) | Open |
-| Joint convexity of the realized diagonal prices | [#17361](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/17361) | Open |
-| Submodularity on intersecting sets and the triangle semiperimeter upper bound | [#17364](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/17364) | Open |
-| Reconstruct a Euclidean plane carrying realizable finite-placement prices from the defect and the wire-splitting laws | [#17362](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/17362) | Open |
-| Combine these properties and identify the resulting diagonal with normalized Euclidean mean width | [#13171](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/13171) · [#13170](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/13170) | Merged |
+| Split a wire at a prescribed length while preserving the old functional, and bound the distance of two synchronized splits | [#17358](https://github.com/lefttosolve2/open-math-agents/pull/17358) | Open |
+| Joint convexity of the realized diagonal prices | [#17361](https://github.com/lefttosolve2/open-math-agents/pull/17361) | Open |
+| Submodularity on intersecting sets and the triangle semiperimeter upper bound | [#17364](https://github.com/lefttosolve2/open-math-agents/pull/17364) | Open |
+| Reconstruct a Euclidean plane carrying realizable finite-placement prices from the defect and the wire-splitting laws | [#17362](https://github.com/lefttosolve2/open-math-agents/pull/17362) | Open |
+| Combine these properties and identify the resulting diagonal with normalized Euclidean mean width | [#13171](https://github.com/lefttosolve2/open-math-agents/pull/13171) · [#13170](https://github.com/lefttosolve2/open-math-agents/pull/13170) | Merged |
 
-The replay composes the four open proof bodies with the merged geometry reductions and the merged flat law. For each target placement, the plane produces a fresh functional on its site type. The resulting anchors feed @TheWaler's conditional word comparison, OpenAI's word-to-family transfer, and the strict-threshold adapter building on @ubuwaits's bridge and @kenanwienberg's root reduction. The implication covers every petal count and every positive uniformity. The unresolved input is the existence of a four-site normalized complex spectral point as above. @JamesSlash's merged complexity reduction and @ubuwaits's circuit/grid work address the non-tree witness itself. [Word port #4572](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/4572) · [Strict-threshold adapter](FIXED_BASE.md) · [Complexity reduction #13169](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/13169)
+The replay composes the four open proof bodies with the merged geometry reductions and the merged flat law. For each target placement, the plane produces a fresh functional on its site type. The resulting anchors feed @TheWaler's conditional word comparison, OpenAI's word-to-family transfer, and the strict-threshold adapter building on @ubuwaits's bridge and @kenanwienberg's root reduction. The implication covers every petal count and every positive uniformity. The unresolved input is the existence of a four-site normalized complex spectral point as above. @JamesSlash's merged complexity reduction and @ubuwaits's circuit/grid work address the non-tree witness itself. [Word port #4572](https://github.com/lefttosolve2/open-math-agents/pull/4572) · [Strict-threshold adapter](FIXED_BASE.md) · [Complexity reduction #13169](https://github.com/lefttosolve2/open-math-agents/pull/13169)
 
-@ellisjr's open reduction builds on @ubuwaits’s four-site matching comparison. Its conclusion has exactly the non-tree type consumed by `all_anchors_of_nonTree`. Its premises are a uniform obstruction to tensor restrictions and a strict spectral comparison theorem. Desk note #86694 gives a dyadic form of the outstanding restriction lower bound. The anchor calculation here identifies what such a witness buys for every sunflower placement. [Reduction #18832](https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/18832) · [@ellisjr’s certificate](https://github.com/ellisjr/open-math-agents/commit/50a019ed79d2a3846ac57c46f20f6b184c59b5b5)
+@ellisjr's open reduction builds on @ubuwaits’s four-site matching comparison. Its conclusion has exactly the non-tree type consumed by `all_anchors_of_nonTree`. Its premises are a uniform obstruction to tensor restrictions and a strict spectral comparison theorem. Desk note #86694 gives a dyadic form of the outstanding restriction lower bound. The anchor calculation here identifies what such a witness buys for every sunflower placement. [Reduction #18832](https://github.com/lefttosolve2/open-math-agents/pull/18832) · [@ellisjr’s certificate](https://github.com/ellisjr/open-math-agents/commit/50a019ed79d2a3846ac57c46f20f6b184c59b5b5)
+
+## Four-site inequality on December 2
+
+The four geometry proofs, the word port, and the matching reduction above have merged. @ellisjr also discharged the strict comparison input of #18832. @MichaelMena subsequently shortened that proof. Replaying @ellisjr’s original certificate preserves its intermediate rank and cancellation results. [Strict comparison #36454](https://github.com/lefttosolve2/open-math-agents/pull/36454) · [Shorter comparison #128029](https://github.com/lefttosolve2/open-math-agents/pull/128029)
+
+Write $e_{ij}$ for the binary equality wire on sites $i,j$, and let $U=e_{01}e_{23}$, $V=e_{02}e_{13}$, $W=e_{03}e_{12}$. Products and powers are tensor products, and $\oplus$ is direct sum. For the fixed choice $k=4$, the remaining sufficient premise asks for
+
+$$
+\forall C\in\mathbb{N},\ C\ge16\;\Longrightarrow\;
+\exists n\ge1,\quad
+U^{4n}\not\preceq_{\mathbb C}
+\bigoplus_{a=1}^{C}(V^4\oplus W^4)^{\otimes n}.
+$$
+
+Here $Y\preceq_{\mathbb C}X$ means that four local complex linear maps send $X$ to $Y$. The choice of $n$ may depend on $C$. The registered H1 allows any fixed $k\ge2$. For $k=4$, @ellisjr's certificate excludes all $1\le C\le15$ at $n=1$ using the dimension-16 case of Evan Green's rank bound. It proves an equivalent signed-real test for the remaining copy counts. Allowing cancellation is essential. [Exact coordinate restriction](https://github.com/lefttosolve2/open-math-agents/blob/80bc383116af55ad9a51c4ae6ee043460a18adc0/proofs/Erdos20.erdos_20.R1.H2.R1.H1.R1.H1.R2.H2.lean#L9524-L9528) · [Signed-real and nonnegative-difference forms](https://github.com/lefttosolve2/open-math-agents/blob/80bc383116af55ad9a51c4ae6ee043460a18adc0/proofs/Erdos20.erdos_20.R1.H2.R1.H1.R1.H1.R2.H2.lean#L12684-L12720)
+
+The additional adapter takes exactly this complex restriction failure for $C\ge16$ and gives a fresh anchor at each requested index, then the full strict desk threshold. Lean 4.33.1 reports only `propext`, `Classical.choice`, and `Quot.sound` for both implications. This uses @ellisjr’s matching work, @ubuwaits's comparison, Arth Singh's swap lemmas, and OpenAI's strict comparison, followed by the geometry and word proofs credited above. The unrestricted tensor inequality remains unproved in this composition. [One-premise adapter](SunflowerFourSiteObstruction.lean)
 
 ## Why two direct placement extensions fail
 
@@ -59,3 +76,9 @@ python3 research/Erdos20/check_fixed_base.py .oma/openai-math .oma/scratch/Sunfl
 ```
 
 Lean reports only `propext`, `Classical.choice`, and `Quot.sound` for the conditional desk theorem and the anchor reconstruction.
+
+To include the four-site tensor check, save the two original sources as `ellisjr-R2.source` and `EllisStrict.source` in the matching input directory. Supply that directory as the final argument. [Matching reduction source](https://raw.githubusercontent.com/lefttosolve2/open-math-agents/896ead83bdc4e3fd2fbe3397a3dbc1833d102f0c/reductions/Erdos20.erdos_20.R1.H2.R1.H1.R1.H1.R2.lean) · [Strict comparison source](https://raw.githubusercontent.com/lefttosolve2/open-math-agents/80bc383116af55ad9a51c4ae6ee043460a18adc0/proofs/Erdos20.erdos_20.R1.H2.R1.H1.R1.H1.R2.H2.lean)
+
+```sh
+python3 research/Erdos20/check_fixed_base.py .oma/openai-math .oma/scratch/SunflowerPR4572.source .oma/anchor-geo .oma/anchor-geo
+```
